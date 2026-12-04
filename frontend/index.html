@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KairoX — Competitor Video Insights</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #12151c;
+    --border: #232733;
+    --text: #e7e9ee;
+    --muted: #8b92a3;
+    --accent: #7c5cff;
+    --accent-2: #38d9a9;
+    --danger: #ff5c7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #161a24 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 32px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  header h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 32px 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .panel h2 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea {
+    width: 100%;
+    background: #0d0f15;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  button {
+    margin-top: 16px;
+    background: linear-gradient(135deg, var(--accent), #5a3fd6);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.2s;
+  }
+  button:hover { opacity: 0.92; }
+  button:active { transform: scale(0.98); }
+  button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #1b2030;
+    color: var(--muted);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--accent-2); }
+  .dot.err { background: var(--danger); }
+  .video-row {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .video-row:hover { border-color: var(--accent); }
+  .video-row .title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .video-row .meta { font-size: 12px; color: var(--muted); }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #1b2030;
+    color: var(--accent-2);
+    margin-left: 6px;
+  }
+  #eventLog, #insightsBox {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: #0d0f15;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    color: #b7bdca;
+  }
+  .empty { color: var(--muted); font-size: 13px; font-style: italic; }
+  .wide { grid-column: 1 / -1; }
+  a.api-link { color: var(--accent); text-decoration: none; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Kairo<span>X</span></h1>
+  <p>Ingest a competitor video, watch transcription + SEO insights land live over a WebSocket event bus.
+    &nbsp;·&nbsp;<a class="api-link" id="apiLink" href="#" target="_blank">API docs ↗</a>
+    &nbsp;<span id="healthPill" class="status-pill"><span class="dot"></span>checking…</span>
+  </p>
+</header>
+
+<div class="wrap">
+
+  <div class="panel">
+    <h2>Ingest a video</h2>
+    <label>Video URL</label>
+    <input id="f-url" placeholder="https://youtube.com/watch?v=...">
+    <label>Title</label>
+    <input id="f-title" placeholder="How we 10x'd organic traffic">
+    <label>Channel</label>
+    <input id="f-channel" placeholder="GrowthHackersHQ">
+    <label>Description</label>
+    <textarea id="f-desc" rows="3" placeholder="Short description / snippet of the video"></textarea>
+    <button id="ingestBtn">Ingest video</button>
+    <div id="ingestMsg" style="margin-top:10px;font-size:13px;color:var(--muted);"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Live event bus <span class="badge">/ws/events</span></h2>
+    <div id="eventLog"><span class="empty">Waiting for events…</span></div>
+    <button class="secondary" id="clearLog">Clear log</button>
+  </div>
+
+  <div class="panel wide">
+    <h2>Videos <span id="videoCount" class="badge">0</span></h2>
+    <button class="secondary" id="refreshBtn" style="margin-top:0;margin-bottom:12px;">Refresh list</button>
+    <div id="videoList"><div class="empty">No videos yet — ingest one above.</div></div>
+  </div>
+
+  <div class="panel wide">
+    <h2>Insights <span id="selectedVideo" style="color:var(--muted);font-weight:normal;text-transform:none;letter-spacing:0;"></span></h2>
+    <div id="insightsBox"><span class="empty">Select a video above to view its SEO insights.</span></div>
+  </div>
+
+</div>
+
+<script>
+const API_BASE = "https://kairox-r85l.onrender.com";
+document.getElementById('apiLink').href = API_BASE + "/docs";
+
+const healthPill = document.getElementById('healthPill');
+async function checkHealth() {
+  try {
+    const r = await fetch(API_BASE + "/health");
+    const j = await r.json();
+    healthPill.innerHTML = `<span class="dot ok"></span>online${j.fake_mode ? " · fake mode" : ""}`;
+  } catch (e) {
+    healthPill.innerHTML = `<span class="dot err"></span>unreachable (cold start? wait ~30s and refresh)`;
+  }
+}
+checkHealth();
+
+const logEl = document.getElementById('eventLog');
+function logEvent(label, data) {
+  if (logEl.querySelector('.empty')) logEl.innerHTML = '';
+  const line = document.createElement('div');
+  const ts = new Date().toLocaleTimeString();
+  line.textContent = `[${ts}] ${label} ${data ? JSON.stringify(data) : ''}`;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+document.getElementById('clearLog').onclick = () => logEl.innerHTML = '<span class="empty">Cleared.</span>';
+
+function connectWS() {
+  const wsUrl = API_BASE.replace("https://", "wss://").replace("http://", "ws://") + "/ws/events";
+  let ws;
+  try { ws = new WebSocket(wsUrl); } catch (e) { logEvent('ws:error', e.message); return; }
+  ws.onopen = () => logEvent('ws:connected');
+  ws.onmessage = (msg) => {
+    try {
+      const payload = JSON.parse(msg.data);
+      logEvent(payload.type || 'event', payload.data ?? payload);
+      if (payload.type === 'video_ingested' || payload.type === 'insights_ready' || payload.type === 'transcript_ready') {
+        loadVideos();
+      }
+    } catch (e) { logEvent('raw', msg.data); }
+  };
+  ws.onclose = () => { logEvent('ws:closed — retrying in 3s'); setTimeout(connectWS, 3000); };
+  ws.onerror = () => logEvent('ws:error');
+}
+connectWS();
+
+document.getElementById('ingestBtn').onclick = async () => {
+  const body = {
+    url: document.getElementById('f-url').value || "https://youtube.com/watch?v=demo",
+    title: document.getElementById('f-title').value || "Untitled video",
+    channel: document.getElementById('f-channel').value || "unknown-channel",
+    description: document.getElementById('f-desc').value || "",
+  };
+  const msgEl = document.getElementById('ingestMsg');
+  msgEl.textContent = "Submitting…";
+  try {
+    const r = await fetch(API_BASE + "/videos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const video = await r.json();
+    msgEl.textContent = `Ingested video #${video.id} — processing in the background.`;
+    loadVideos();
+  } catch (e) {
+    msgEl.textContent = "Error: " + e.message;
+  }
+};
+
+async function loadVideos() {
+  const listEl = document.getElementById('videoList');
+  try {
+    const r = await fetch(API_BASE + "/videos");
+    const videos = await r.json();
+    document.getElementById('videoCount').textContent = videos.length;
+    if (!videos.length) {
+      listEl.innerHTML = '<div class="empty">No videos yet — ingest one above.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    videos.forEach(v => {
+      const row = document.createElement('div');
+      row.className = 'video-row';
+      row.innerHTML = `<div class="title">#${v.id} ${v.title}<span class="badge">${v.status}</span></div>
+                        <div class="meta">${v.channel} · ${v.url}</div>`;
+      row.onclick = () => loadInsights(v.id, v.title);
+      listEl.appendChild(row);
+    });
+  } catch (e) {
+    listEl.innerHTML = `<div class="empty">Could not load videos: ${e.message}</div>`;
+  }
+}
+
+async function loadInsights(id, title) {
+  document.getElementById('selectedVideo').textContent = `#${id} ${title}`;
+  const box = document.getElementById('insightsBox');
+  box.textContent = "Loading…";
+  try {
+    const r = await fetch(API_BASE + `/videos/${id}/insights`);
+    if (r.status === 409) { box.textContent = "Insights not ready yet — still processing. Try again shortly."; return; }
+    if (!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+    box.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    box.textContent = "Error: " + e.message;
+  }
+}
+
+document.getElementById('refreshBtn').onclick = loadVideos;
+loadVideos();
+setInterval(checkHealth, 20000);
+</script>
+
+</body>
+</html>
