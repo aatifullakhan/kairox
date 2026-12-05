@@ -4,6 +4,14 @@ A backend-first SaaS that ingests competitor YouTube videos, auto-transcribes
 their audio, and surfaces SEO insights through an async FastAPI API with a
 real-time WebSocket event bus.
 
+## Live demo
+
+- **Frontend:** https://aatifullakhan.github.io/kairox/frontend/
+- **API docs:** https://kairox-r85l.onrender.com/docs
+
+> Hosted on Render's free tier — the backend spins down after inactivity, so
+> the first request after a while can take ~50s to wake up.
+
 ## Stack
 
 - **FastAPI** — async REST API
